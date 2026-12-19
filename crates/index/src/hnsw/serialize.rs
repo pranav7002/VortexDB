@@ -164,6 +164,8 @@ impl HnswIndex {
             ids: Vec::new(),
             id_of: HashMap::new(),
             nodes: Vec::new(),
+            links0: Vec::new(),
+            counts0: Vec::new(),
             level_generator: LevelGenerator {
                 level_scale: index_pack.level_scale,
             },
@@ -175,9 +177,13 @@ impl HnswIndex {
             hnsw_index_restored.id_of.insert(saved.id, n);
         }
 
-        for saved in index_pack.nodes {
-            let mut neighbors = Vec::new();
-            for list in saved.neighbors {
+        for (n, saved) in index_pack.nodes.into_iter().enumerate() {
+            hnsw_index_restored.push_node(Node {
+                level: saved.level,
+                neighbors: Vec::new(),
+                deleted: saved.deleted,
+            });
+            for (level, list) in saved.neighbors.into_iter().enumerate() {
                 let mut dense = Vec::new();
                 for id in list {
                     let Some(&m) = hnsw_index_restored.id_of.get(&id) else {
@@ -187,13 +193,8 @@ impl HnswIndex {
                     };
                     dense.push(m);
                 }
-                neighbors.push(dense);
+                hnsw_index_restored.set_links(n as u32, level, dense);
             }
-            hnsw_index_restored.nodes.push(Node {
-                level: saved.level,
-                neighbors,
-                deleted: saved.deleted,
-            });
         }
 
         if let Some(id) = index_pack.entry_point {

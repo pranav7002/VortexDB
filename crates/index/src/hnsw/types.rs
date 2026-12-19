@@ -17,6 +17,10 @@ pub struct PointIndexation {
     pub id_of: HashMap<PointId, u32>,
     // Per-node, per-level neighbor lists (bounded by M/M0)
     pub nodes: Vec<Node>,
+    // Layer 0 links back to back; point n owns slots from n * max_connections_0
+    pub links0: Vec<u32>,
+    // Used layer 0 slots of each point
+    pub counts0: Vec<u32>,
     // Optional entry point used for searches/insertions
     pub entry_point: Option<u32>,
     // Level generator used to sample random levels
@@ -32,20 +36,40 @@ impl PointIndexation {
         self.nodes.get_mut(n as usize)
     }
 
+    // Adds a node with empty layer 0 slots
+    pub fn push_node(&mut self, node: Node) {
+        self.nodes.push(node);
+        self.links0
+            .resize(self.links0.len() + self.max_connections_0, 0);
+        self.counts0.push(0);
+    }
+
     // Neighbors of point n at a level
     pub fn links(&self, n: u32, level: usize) -> &[u32] {
-        match self.node(n).and_then(|node| node.neighbors.get(level)) {
+        if level == 0 {
+            let start = n as usize * self.max_connections_0;
+            let count = self.counts0[n as usize] as usize;
+            return &self.links0[start..start + count];
+        }
+        match self.node(n).and_then(|node| node.neighbors.get(level - 1)) {
             Some(list) => list,
             None => &[],
         }
     }
 
     pub fn set_links(&mut self, n: u32, level: usize, list: Vec<u32>) {
-        let node = &mut self.nodes[n as usize];
-        if node.neighbors.len() <= level {
-            node.neighbors.resize(level + 1, Vec::new());
+        if level == 0 {
+            assert!(list.len() <= self.max_connections_0);
+            let start = n as usize * self.max_connections_0;
+            self.links0[start..start + list.len()].copy_from_slice(&list);
+            self.counts0[n as usize] = list.len() as u32;
+            return;
         }
-        node.neighbors[level] = list;
+        let node = &mut self.nodes[n as usize];
+        if node.neighbors.len() < level {
+            node.neighbors.resize(level, Vec::new());
+        }
+        node.neighbors[level - 1] = list;
     }
 }
 
@@ -54,7 +78,7 @@ impl PointIndexation {
 pub struct Node {
     // Highest level (0-based; level 0 is the base layer)
     pub level: u8,
-    // neighbors[level] -> neighbor dense ids at that level
+    // neighbors[level - 1] -> neighbor dense ids at levels 1 and up
     pub neighbors: Vec<Vec<u32>>,
     // Soft-delete flag (skipped by traversals)
     pub deleted: bool,

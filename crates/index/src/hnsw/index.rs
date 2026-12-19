@@ -70,6 +70,8 @@ impl HnswIndex {
             ids: Vec::new(),
             id_of: HashMap::new(),
             nodes: Vec::new(),
+            links0: Vec::new(),
+            counts0: Vec::new(),
             entry_point: None,
             level_generator,
         };
@@ -138,11 +140,11 @@ impl VectorIndex for HnswIndex {
 
         let node = Node {
             level: l,
-            neighbors: vec![vec![]; (l as usize) + 1],
+            neighbors: vec![vec![]; l as usize],
             deleted: false,
         };
 
-        self.index.nodes.push(node);
+        self.index.push_node(node);
 
         if self.index.entry_point.is_none() {
             self.index.entry_point = Some(n);
@@ -283,6 +285,8 @@ impl HnswIndex {
             });
         }
         self.index.nodes.clear();
+        self.index.links0.clear();
+        self.index.counts0.clear();
         self.index.ids.clear();
         self.index.id_of.clear();
         self.index.entry_point = None;
