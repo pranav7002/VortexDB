@@ -245,13 +245,11 @@ impl HnswIndex {
             std::mem::take(&mut center_node.neighbors[level])
         };
 
-        let mut seen: HashSet<u32> = merged.iter().copied().collect();
-
         for &n in to_add {
             if n == center {
                 continue;
             }
-            if !seen.insert(n) {
+            if merged.contains(&n) {
                 continue;
             }
             if let Some(nn) = self.index.node(n)
