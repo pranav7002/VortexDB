@@ -369,3 +369,31 @@ fn test_visited_tags_after_wrap() {
     }
     assert!(list.insert(2));
 }
+
+#[test]
+fn test_insert_after_delete() {
+    let mut index = HnswIndex::new(Similarity::Euclidean, 2);
+    for i in 0..20 {
+        index
+            .insert(IndexedVector {
+                id: Uuid::from_u128(100 + i),
+                vector: vec![i as f32, 0.0],
+            })
+            .unwrap();
+    }
+
+    let deleted = Uuid::from_u128(110);
+    index.delete(deleted).unwrap();
+
+    // a deleted vector must never be read again, so make it unusable
+    let n = index.index.id_of[&deleted] as usize;
+    index.vectors[n * 2..n * 2 + 2].fill(f32::NAN);
+
+    for i in 0..20 {
+        let res = index.insert(IndexedVector {
+            id: Uuid::from_u128(200 + i),
+            vector: vec![i as f32 + 0.5, 0.0],
+        });
+        assert!(res.is_ok(), "insert {i} failed: {res:?}");
+    }
+}

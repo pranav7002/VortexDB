@@ -217,11 +217,6 @@ impl HnswIndex {
             if merged.contains(&n) {
                 continue;
             }
-            if let Some(nn) = self.index.node(n)
-                && nn.deleted
-            {
-                continue;
-            }
             merged.push(n);
         }
 
@@ -229,6 +224,10 @@ impl HnswIndex {
         let mut scored: Vec<(u32, f32)> = Vec::with_capacity(merged.len());
 
         for nid in merged {
+            // deleted points leave the list here, old ones included
+            if self.index.nodes[nid as usize].deleted {
+                continue;
+            }
             let d = self.distance(center_vec, self.get_vec(nid)?);
             scored.push((nid, d));
         }
