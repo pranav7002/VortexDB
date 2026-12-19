@@ -1,6 +1,5 @@
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
-use std::collections::HashSet;
 
 use defs::OrdF32;
 
@@ -58,7 +57,7 @@ impl HnswIndex {
         query: &[f32],
         ef_construction: usize,
     ) -> Result<Vec<(u32, f32)>> {
-        let mut visited: HashSet<u32> = HashSet::new();
+        let mut visited = self.visited.get(self.index.nodes.len());
 
         let mut candidates: BinaryHeap<(Reverse<OrdF32>, u32)> = BinaryHeap::new();
         let mut w_heap: BinaryHeap<(OrdF32, u32)> = BinaryHeap::new();
@@ -120,6 +119,7 @@ impl HnswIndex {
             .map(|(d, id)| (id, d.into_inner()))
             .collect();
         w.sort_unstable_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
+        self.visited.put(visited);
         Ok(w)
     }
 

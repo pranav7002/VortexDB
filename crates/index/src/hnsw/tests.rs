@@ -1,5 +1,6 @@
 use super::*;
 use crate::flat::index::FlatIndex;
+use crate::hnsw::types::VisitedList;
 use crate::{IndexError, SerializableIndex, VectorIndex};
 use defs::{IndexedVector, Similarity};
 use storage::StorageEngine;
@@ -353,4 +354,18 @@ fn test_same_results_after_snapshot() {
             .unwrap();
         assert_eq!(&got, expected);
     }
+}
+
+#[test]
+fn test_visited_tags_after_wrap() {
+    let mut list = VisitedList::default();
+    list.reset(4);
+    assert!(list.insert(2));
+    assert!(!list.insert(2));
+
+    // after u16::MAX more searches the search number is back to the one that marked 2
+    for _ in 0..u16::MAX {
+        list.reset(4);
+    }
+    assert!(list.insert(2));
 }

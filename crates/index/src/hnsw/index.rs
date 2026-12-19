@@ -6,7 +6,7 @@ use crate::VectorIndex;
 use crate::{IndexError, Result, distance};
 
 use super::kernel;
-use super::types::{HnswStats, LevelGenerator, Node, PointIndexation};
+use super::types::{HnswStats, LevelGenerator, Node, PointIndexation, VisitedPool};
 use std::cmp::{max, min};
 
 #[derive(Debug, Clone, Copy)]
@@ -44,6 +44,8 @@ pub struct HnswIndex {
     pub vectors: Vec<f32>,
     // Fixed metric for this index; used consistently in insert and search
     pub similarity: Similarity,
+    // Visited lists reused by searches
+    pub visited: VisitedPool,
 }
 
 impl HnswIndex {
@@ -83,6 +85,7 @@ impl HnswIndex {
             ef,
             vectors: Vec::new(),
             similarity,
+            visited: VisitedPool::default(),
         }
     }
 

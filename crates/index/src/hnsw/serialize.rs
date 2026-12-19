@@ -8,7 +8,7 @@ use crate::{
     IndexSnapshot, IndexType, SerializableIndex,
     hnsw::{
         HNSW_MAGIC_BYTES, HnswIndex,
-        types::{LevelGenerator, Node, PointIndexation},
+        types::{LevelGenerator, Node, PointIndexation, VisitedPool},
     },
 };
 
@@ -213,6 +213,7 @@ impl HnswIndex {
             vectors: Vec::new(),
             similarity: metadata.similarity,
             index: hnsw_index_restored,
+            visited: VisitedPool::default(),
         };
 
         Ok(hnsw)

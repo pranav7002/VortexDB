@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::sync::Mutex;
 
 use defs::PointId;
 use rand::Rng;
@@ -120,4 +121,54 @@ pub struct HnswStats {
     pub alive: usize,
     pub deleted: usize,
     pub level_histogram: std::collections::BTreeMap<u8, usize>,
+}
+
+// Point n is visited in this search when tags[n] == current
+#[derive(Default)]
+pub struct VisitedList {
+    tags: Vec<u16>,
+    current: u16,
+}
+
+impl VisitedList {
+    // Starts a new search over `len` points
+    pub fn reset(&mut self, len: usize) {
+        if self.tags.len() < len {
+            self.tags.resize(len, 0);
+        }
+        self.current = self.current.wrapping_add(1);
+        // the number wrapped, so old tags could match again
+        if self.current == 0 {
+            self.tags.fill(0);
+            self.current = 1;
+        }
+    }
+
+    // Marks n; returns false if it was already marked in this search
+    pub fn insert(&mut self, n: u32) -> bool {
+        let tag = &mut self.tags[n as usize];
+        if *tag == self.current {
+            return false;
+        }
+        *tag = self.current;
+        true
+    }
+}
+
+// Reuses visited lists across searches, like hnswlib's VisitedListPool
+#[derive(Default)]
+pub struct VisitedPool {
+    lists: Mutex<Vec<VisitedList>>,
+}
+
+impl VisitedPool {
+    pub fn get(&self, len: usize) -> VisitedList {
+        let mut list = self.lists.lock().unwrap().pop().unwrap_or_default();
+        list.reset(len);
+        list
+    }
+
+    pub fn put(&self, list: VisitedList) {
+        self.lists.lock().unwrap().push(list);
+    }
 }
