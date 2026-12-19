@@ -52,9 +52,9 @@ impl SerializableIndex for HnswIndex {
             }
 
             let mut neighbors = Vec::new();
-            for list in &node.neighbors {
+            for level in 0..=node.level as usize {
                 let mut ids = Vec::new();
-                for &m in list {
+                for &m in self.index.links(n as u32, level) {
                     ids.push(self.index.ids[m as usize]);
                 }
                 neighbors.push(ids);

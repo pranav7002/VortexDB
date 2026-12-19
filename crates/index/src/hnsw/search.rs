@@ -20,15 +20,7 @@ impl HnswIndex {
             let mut best_score = self.distance(query, cur_vec);
             let mut best_id = current;
 
-            let empty: &[u32] = &[];
-            let neighbors = self
-                .index
-                .node(current)
-                .and_then(|n| n.neighbors.get(level))
-                .map(|v| v.as_slice())
-                .unwrap_or(empty);
-
-            for &n in neighbors {
+            for &n in self.index.links(current, level) {
                 if n == current {
                     continue;
                 }
@@ -98,15 +90,7 @@ impl HnswIndex {
                 break;
             }
 
-            let empty: &[u32] = &[];
-            let neighbors = self
-                .index
-                .node(current)
-                .and_then(|n| n.neighbors.get(level))
-                .map(|v| v.as_slice())
-                .unwrap_or(empty);
-
-            for &n in neighbors {
+            for &n in self.index.links(current, level) {
                 if !visited.insert(n) {
                     continue;
                 }
@@ -214,20 +198,6 @@ impl HnswIndex {
             .map(|(n, _)| n as u32)
     }
 
-    /// Ensure `node.neighbors[level]` exists
-    fn ensure_level(&mut self, id: u32, level: usize) {
-        if let Some(node) = self.index.node(id)
-            && node.neighbors.len() > level
-        {
-            return;
-        }
-
-        let node = self.index.node_mut(id).expect("node must exist");
-        if node.neighbors.len() <= level {
-            node.neighbors.resize(level + 1, Vec::new());
-        }
-    }
-
     /// Merge existing neighbors at `level` with `to_add`, then score by distance to `center`.
     /// Sort ascending by distance and cap the final list to `cap` entries (no diversity heuristic).
     /// Write the pruned list back to `center.neighbors[level]`.
@@ -238,12 +208,7 @@ impl HnswIndex {
         to_add: &[u32],
         cap: usize,
     ) -> Result<()> {
-        self.ensure_level(center, level);
-
-        let mut merged: Vec<u32> = {
-            let center_node = self.index.node_mut(center).unwrap();
-            std::mem::take(&mut center_node.neighbors[level])
-        };
+        let mut merged: Vec<u32> = self.index.links(center, level).to_vec();
 
         for &n in to_add {
             if n == center {
@@ -271,10 +236,7 @@ impl HnswIndex {
         scored.truncate(cap);
         let new_list: Vec<u32> = scored.into_iter().map(|(nid, _)| nid).collect();
 
-        {
-            let center_node = self.index.node_mut(center).unwrap();
-            center_node.neighbors[level] = new_list;
-        }
+        self.index.set_links(center, level, new_list);
         Ok(())
     }
 }

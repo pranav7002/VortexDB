@@ -46,17 +46,12 @@ fn test_connectivity_level0_after_two_inserts() {
     assert!(index.index.id_of.contains_key(&ID1));
     assert!(index.index.id_of.contains_key(&ID2));
 
-    // There should be a base layer (level 0)
     let id1 = index.index.id_of[&ID1];
     let id2 = index.index.id_of[&ID2];
-    let n1 = index.index.node(id1).unwrap();
-    let n2 = index.index.node(id2).unwrap();
-    assert!(!n1.neighbors.is_empty());
-    assert!(!n2.neighbors.is_empty());
 
     // At level 0, each should have at least one neighbor; commonly connected to each other
-    let nbrs1_lvl0 = &n1.neighbors[0];
-    let nbrs2_lvl0 = &n2.neighbors[0];
+    let nbrs1_lvl0 = index.index.links(id1, 0);
+    let nbrs2_lvl0 = index.index.links(id2, 0);
     assert!(!nbrs1_lvl0.is_empty());
     assert!(!nbrs2_lvl0.is_empty());
 

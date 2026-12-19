@@ -31,6 +31,22 @@ impl PointIndexation {
     pub fn node_mut(&mut self, n: u32) -> Option<&mut Node> {
         self.nodes.get_mut(n as usize)
     }
+
+    // Neighbors of point n at a level
+    pub fn links(&self, n: u32, level: usize) -> &[u32] {
+        match self.node(n).and_then(|node| node.neighbors.get(level)) {
+            Some(list) => list,
+            None => &[],
+        }
+    }
+
+    pub fn set_links(&mut self, n: u32, level: usize, list: Vec<u32>) {
+        let node = &mut self.nodes[n as usize];
+        if node.neighbors.len() <= level {
+            node.neighbors.resize(level + 1, Vec::new());
+        }
+        node.neighbors[level] = list;
+    }
 }
 
 // Node with highest level and per-level neighbor lists
