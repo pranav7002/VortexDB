@@ -128,6 +128,13 @@ impl SerializableIndex for HnswIndex {
                 .ok_or_else(|| {
                     DbError::SerializationError(format!("Failed to locate vector for id: {id}"))
                 })?;
+            if vec.len() != self.data_dimension {
+                return Err(DbError::SerializationError(format!(
+                    "Vector for id {id} has length {}, expected {}",
+                    vec.len(),
+                    self.data_dimension
+                )));
+            }
             self.push_vector(&mut vec);
         }
         Ok(())

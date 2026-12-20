@@ -462,3 +462,32 @@ fn test_cosine_snapshot_reload() {
         assert_eq!(got, expected);
     }
 }
+
+#[test]
+fn test_reload_with_wrong_vector_length() {
+    let storage = MemoryStorage::new();
+    let mut index = HnswIndex::new(Similarity::Euclidean, 2);
+    index
+        .insert(IndexedVector {
+            id: ID1,
+            vector: vec![1.0, 0.0],
+        })
+        .unwrap();
+    index
+        .insert(IndexedVector {
+            id: ID2,
+            vector: vec![0.0, 1.0],
+        })
+        .unwrap();
+
+    storage
+        .insert_point(ID1, Some(vec![1.0, 0.0, 0.0]), None)
+        .unwrap();
+    storage
+        .insert_point(ID2, Some(vec![0.0, 1.0]), None)
+        .unwrap();
+
+    let snapshot = index.snapshot().unwrap();
+    let mut restored = HnswIndex::deserialize(&snapshot).unwrap();
+    assert!(restored.populate_vectors(&storage).is_err());
+}
