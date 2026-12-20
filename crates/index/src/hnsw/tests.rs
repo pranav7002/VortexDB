@@ -397,3 +397,44 @@ fn test_insert_after_delete() {
         assert!(res.is_ok(), "insert {i} failed: {res:?}");
     }
 }
+
+#[test]
+fn test_snapshot_after_delete() {
+    let storage = MemoryStorage::new();
+    let mut index = HnswIndex::new(Similarity::Euclidean, 16);
+
+    for (i, v) in random_vectors(200, 16, 5).into_iter().enumerate() {
+        let id = Uuid::from_u128(i as u128);
+        storage.insert_point(id, Some(v.clone()), None).unwrap();
+        index.insert(IndexedVector { id, vector: v }).unwrap();
+    }
+
+    // delete removes the point from storage too, like the api does
+    for i in (0..200).step_by(20) {
+        let id = Uuid::from_u128(i);
+        index.delete(id).unwrap();
+        storage.delete_point(id).unwrap();
+    }
+
+    let queries = random_vectors(10, 16, 6);
+    let mut before = Vec::new();
+    for q in &queries {
+        before.push(index.search(q.clone(), Similarity::Euclidean, 5).unwrap());
+    }
+
+    let snapshot = index.snapshot().unwrap();
+    let mut restored = HnswIndex::deserialize(&snapshot).unwrap();
+    restored.populate_vectors(&storage).unwrap();
+
+    for (q, expected) in queries.iter().zip(&before) {
+        let got = restored
+            .search(q.clone(), Similarity::Euclidean, 5)
+            .unwrap();
+        assert_eq!(&got, expected);
+    }
+
+    for (i, v) in random_vectors(50, 16, 7).into_iter().enumerate() {
+        let id = Uuid::from_u128(1000 + i as u128);
+        restored.insert(IndexedVector { id, vector: v }).unwrap();
+    }
+}

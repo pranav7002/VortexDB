@@ -112,7 +112,13 @@ impl SerializableIndex for HnswIndex {
 
     fn populate_vectors(&mut self, storage: &dyn StorageEngine) -> Result<(), DbError> {
         // assumes index topology is restored
-        for id in &self.index.ids {
+        for (n, id) in self.index.ids.iter().enumerate() {
+            // storage no longer has deleted points, and their vectors are never read
+            if self.index.nodes[n].deleted {
+                self.vectors
+                    .resize(self.vectors.len() + self.data_dimension, 0.0);
+                continue;
+            }
             let vec = storage
                 .get_vector(*id)
                 .map_err(|e| {
