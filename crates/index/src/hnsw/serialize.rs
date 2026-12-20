@@ -112,22 +112,23 @@ impl SerializableIndex for HnswIndex {
 
     fn populate_vectors(&mut self, storage: &dyn StorageEngine) -> Result<(), DbError> {
         // assumes index topology is restored
-        for (n, id) in self.index.ids.iter().enumerate() {
+        for n in 0..self.index.ids.len() {
+            let id = self.index.ids[n];
             // storage no longer has deleted points, and their vectors are never read
             if self.index.nodes[n].deleted {
                 self.vectors
                     .resize(self.vectors.len() + self.data_dimension, 0.0);
                 continue;
             }
-            let vec = storage
-                .get_vector(*id)
+            let mut vec = storage
+                .get_vector(id)
                 .map_err(|e| {
                     DbError::SerializationError(format!("Could not get vector from storage: {e}"))
                 })?
                 .ok_or_else(|| {
                     DbError::SerializationError(format!("Failed to locate vector for id: {id}"))
                 })?;
-            self.vectors.extend_from_slice(&vec);
+            self.push_vector(&mut vec);
         }
         Ok(())
     }

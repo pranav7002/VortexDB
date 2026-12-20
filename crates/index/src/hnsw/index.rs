@@ -131,9 +131,7 @@ impl VectorIndex for HnswIndex {
         self.index.id_of.insert(new_id, n);
 
         let mut query_vec = vector.vector;
-        self.normalize_if_cosine(&mut query_vec);
-
-        self.vectors.extend_from_slice(&query_vec);
+        self.push_vector(&mut query_vec);
 
         let mut rng = rand::rng();
         let l: u8 = self
@@ -328,6 +326,12 @@ impl HnswIndex {
             deleted,
             level_histogram: hist,
         }
+    }
+
+    // Stores the vector of the next point; insert and snapshot load both use this
+    pub(super) fn push_vector(&mut self, v: &mut [f32]) {
+        self.normalize_if_cosine(v);
+        self.vectors.extend_from_slice(v);
     }
 
     /// Normalize vector in-place if cosine similarity is used

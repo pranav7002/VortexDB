@@ -438,3 +438,27 @@ fn test_snapshot_after_delete() {
         restored.insert(IndexedVector { id, vector: v }).unwrap();
     }
 }
+
+#[test]
+fn test_cosine_snapshot_reload() {
+    let storage = MemoryStorage::new();
+    let mut index = HnswIndex::new(Similarity::Cosine, 16);
+
+    // storage keeps the raw vector, like the api does
+    for (i, v) in random_vectors(200, 16, 8).into_iter().enumerate() {
+        let id = Uuid::from_u128(i as u128);
+        storage.insert_point(id, Some(v.clone()), None).unwrap();
+        index.insert(IndexedVector { id, vector: v }).unwrap();
+    }
+
+    let snapshot = index.snapshot().unwrap();
+    let mut restored = HnswIndex::deserialize(&snapshot).unwrap();
+    restored.populate_vectors(&storage).unwrap();
+
+    assert_eq!(restored.vectors, index.vectors);
+    for q in random_vectors(10, 16, 9) {
+        let expected = index.search(q.clone(), Similarity::Cosine, 5).unwrap();
+        let got = restored.search(q, Similarity::Cosine, 5).unwrap();
+        assert_eq!(got, expected);
+    }
+}
