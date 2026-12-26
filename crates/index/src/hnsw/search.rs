@@ -175,6 +175,17 @@ impl HnswIndex {
             if n == p {
                 continue;
             }
+
+            // The list has room: just add p, no need to compute distances or sort
+            let list = self.index.links(n, level);
+            if list.len() < m {
+                if !list.contains(&p) {
+                    self.index.push_link(n, level, p);
+                }
+                continue;
+            }
+
+            // The list is full: keep only the closest m
             self.merge_and_prune(n, level, &[p], m)?;
         }
         Ok(())

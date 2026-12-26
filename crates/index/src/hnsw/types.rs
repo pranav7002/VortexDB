@@ -58,6 +58,24 @@ impl PointIndexation {
         }
     }
 
+    // Adds one neighbor to a list that still has room
+    pub fn push_link(&mut self, n: u32, level: usize, link: u32) {
+        if level == 0 {
+            let count = self.counts0[n as usize] as usize;
+            assert!(count < self.max_connections_0);
+            self.links0[n as usize * self.max_connections_0 + count] = link;
+            self.counts0[n as usize] += 1;
+            return;
+        }
+        let node = &mut self.nodes[n as usize];
+        if node.neighbors.len() < level {
+            node.neighbors.resize(level, Vec::new());
+        }
+        let list = &mut node.neighbors[level - 1];
+        list.reserve_exact(1);
+        list.push(link);
+    }
+
     pub fn set_links(&mut self, n: u32, level: usize, list: Vec<u32>) {
         if level == 0 {
             assert!(list.len() <= self.max_connections_0);
